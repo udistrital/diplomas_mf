@@ -106,7 +106,7 @@ describe('DiplomasApiService', () => {
       expect(result.estudiantes.length).toBe(1);
     });
 
-    const req = httpMock.expectOne('http://diplomas.local/v1/ceremonias/77/firmas?documento_identidad_secretario=1023026828');
+    const req = httpMock.expectOne('http://diplomas.local/v1/ceremonias/firmas/77?documento_identidad_secretario=1023026828');
     expect(req.request.method).toBe('GET');
     req.flush({
       ceremonia: { id: 77, relacion_id: 88, facultad_id: 14, fecha_ceremonia: '2026-11-30T00:00:00Z', lugar: 'Auditorio', cantidad_estudiantes_programada: 30, cupos_asignados: 1, cupos_disponibles: 29, activo: true },
@@ -124,7 +124,7 @@ describe('DiplomasApiService', () => {
       expect(result.firmados).toBe(2);
     });
 
-    const req = httpMock.expectOne('http://diplomas.local/v1/ceremonias/77/firmas');
+    const req = httpMock.expectOne('http://diplomas.local/v1/ceremonias/firmas/77');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
     req.flush({ ceremonia_id: 77, total: 2, firmados: 2, omitidos: 0, errores: 0, resultados: [] });
@@ -132,7 +132,7 @@ describe('DiplomasApiService', () => {
 
   it('prepara el registro con POST antes del preview del secretario', () => {
     service.prepararDiplomaPreview(55,123).subscribe();
-    const req = httpMock.expectOne('http://diplomas.local/v1/documento_digital/55/diploma/preview');
+    const req = httpMock.expectOne('http://diplomas.local/v1/documento_digital/diploma/preview/55');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({documento_identidad_secretario:123});
     req.flush({preview:true,documento_id:55,metadatos:{},file:'PDF_BASE64'});
@@ -144,7 +144,7 @@ describe('DiplomasApiService', () => {
       expect(result.file).toBe('PDF_BASE64');
     });
 
-    const req = httpMock.expectOne('http://diplomas.local/v1/documento_digital/55/diploma/preview');
+    const req = httpMock.expectOne('http://diplomas.local/v1/documento_digital/diploma/preview/55');
     expect(req.request.method).toBe('GET');
     req.flush({ preview: true, documento_id: 55, tipo_documento: 'DIPLOMA', metadatos: { nombre_estudiante: 'Ada' }, file: 'PDF_BASE64' });
   });

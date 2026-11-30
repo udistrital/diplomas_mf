@@ -27,11 +27,11 @@ describe('Período académico compartido', () => {
   api.getTableroCeremonias(12).subscribe();
   const board=http.expectOne(r => r.url==='/v1/ceremonias');expect(board.request.params.get('periodo_id')).toBe('77');board.flush({});
   api.getEstudiantesProgramaCeremonia(275,12).subscribe();
-  const students=http.expectOne(r => r.url==='/v1/ceremonias/programas/275/estudiantes');expect(students.request.params.get('periodo_id')).toBe('77');students.flush({});
+  const students=http.expectOne(r => r.url==='/v1/ceremonias/programas/estudiantes/275');expect(students.request.params.get('periodo_id')).toBe('77');students.flush({});
   api.crearDocumentosAprobados({dry_run:true,periodo_id:3}).subscribe();
   const post=http.expectOne('/v1/diplomas/estudiantes-aprobados/documentos');expect(post.request.body).toEqual({dry_run:true,periodo_id:77});post.flush({});
   api.asignarEstudiantesCeremonia(1,{documento_identidad_secretario:12,programas:[{programa_academico_id:275}]}).subscribe();
-  const assign=http.expectOne('/v1/ceremonias/1/asignar');expect(assign.request.body.periodo_id).toBe(77);expect(assign.request.body.programas[0].programa_academico_id).toBe(275);assign.flush({});
+  const assign=http.expectOne('/v1/ceremonias/asignar/1');expect(assign.request.body.periodo_id).toBe(77);expect(assign.request.body.programas[0].programa_academico_id).toBe(275);assign.flush({});
  });
  it('ofrece solo activos ordenados, sin elegir automáticamente, y conserva IDs internamente', async () => {
   const selector=TestBed.runInInjectionContext(() => new PeriodoSelectorComponent());
