@@ -10,8 +10,8 @@
   <mat-card>
     <mat-card-header><mat-card-title>Archivo institucional de diplomas</mat-card-title></mat-card-header>
     <mat-card-content>
-      <p>El ZIP incluye los PDF originales por facultad y ceremonia. La opción con Excel agrega sus metadatos y enlaces de verificación del QR. Deje los filtros vacíos para incluir todos los
-        diplomas finalizados.</p>
+      <p>El ZIP incluye los PDF originales por facultad y ceremonia. La opción con Excel agrega el reporte y enlaces de verificación del QR. Seleccione primero un período académico; deje facultad y ceremonia vacías para incluir todos sus diplomas.</p>
+      <diplomas-periodo-selector [incluirHistoricos]="true" [mostrarEnlace]="false" [bloqueado]="descargando()" />
       @if (cargando()) {
       <div class="cargando"><mat-progress-spinner diameter="28" mode="indeterminate" /> Cargando opciones disponibles
       </div>
@@ -19,7 +19,7 @@
       <div class="filtros">
         <mat-form-field appearance="outline">
           <mat-label>Facultad</mat-label>
-          <mat-select [ngModel]="facultadId()" (ngModelChange)="seleccionarFacultad($event)">
+          <mat-select [ngModel]="facultadId()" (ngModelChange)="seleccionarFacultad($event)" [disabled]="!periodo.seleccionado() || descargando()">
             <mat-option [value]="null">Todas las facultades</mat-option>
             @for (facultad of catalogo().facultades; track facultad.id) {
             <mat-option [value]="facultad.id">{{ facultad.nombre }}</mat-option>
@@ -29,7 +29,7 @@
         <mat-form-field appearance="outline">
           <mat-label>Ceremonia</mat-label>
           <mat-select [ngModel]="ceremoniaId()" (ngModelChange)="seleccionarCeremonia($event)"
-            [disabled]="facultadId() === null">
+            [disabled]="facultadId() === null || descargando()">
             <mat-option [value]="null">Todas las ceremonias</mat-option>
             @for (ceremonia of ceremonias(); track ceremonia.id) {
             <mat-option [value]="ceremonia.id">

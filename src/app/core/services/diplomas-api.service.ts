@@ -179,8 +179,9 @@ export class DiplomasApiService {
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.normalizarError(error, 'ceremonia'))));
   }
 
-  descargarDiplomasRegistroControl(facultadId?: number, ceremoniaId?: number, incluirReporte = false): Observable<Blob> {
+  descargarDiplomasRegistroControl(facultadId?: number, ceremoniaId?: number, incluirReporte = false, periodoId?: number): Observable<Blob> {
     let params = new HttpParams();
+    if (periodoId) params = params.set('periodo_id', periodoId);
     if (incluirReporte) params = params.set('incluir_reporte', 'true');
     if (facultadId) {
       params = params.set('facultad_id', String(facultadId));
@@ -195,8 +196,9 @@ export class DiplomasApiService {
     });
   }
 
-  getOpcionesRegistroControl(): Observable<RegistroControlCatalogo> {
+  getOpcionesRegistroControl(periodoId?: number): Observable<RegistroControlCatalogo> {
     return this.http.get<RegistroControlCatalogo>(`${this.baseUrl}/diplomas/registro-control/opciones`, {
+      params: periodoId ? new HttpParams().set('periodo_id', periodoId) : new HttpParams(),
       headers: this.authHeaders()
     });
   }

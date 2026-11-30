@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
@@ -12,19 +12,30 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 
 import { DiplomasApiService } from '../../core/services/diplomas-api.service';
+import { PeriodoSelectorComponent } from '../../core/periodo-selector';
+import { PeriodoAcademicoService } from '../../core/services/periodo-academico.service';
 import { RegistroControlCatalogo } from '../../core/models/ceremonia.model';
 
 @Component({
   selector: 'diplomas-mf-registro-control',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule],
+  imports: [PeriodoSelectorComponent, DatePipe, FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule],
   templateUrl: './registro-control.html',
   styleUrl: './registro-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class RegistroControlComponent implements OnInit {
+export class RegistroControlComponent {
   private readonly api = inject(DiplomasApiService);
   readonly descargando = signal(false);
-  readonly cargando = signal(true);
+  readonly cargando = signal(false);
+  readonly periodo = inject(PeriodoAcademicoService);
+  private carga = 0;
+
+  constructor() {
+    effect(() => {
+      const periodoId = this.periodo.seleccionado()?.Id;
+      untracked(() => this.cargarOpciones(periodoId));
+    });
+  }
   readonly mensaje = signal<string | null>(null);
   readonly catalogo = signal<RegistroControlCatalogo>({ facultades: [] });
   readonly facultadId = signal<number | null>(null);
@@ -47,12 +58,20 @@ export class RegistroControlComponent implements OnInit {
     );
   });
 
-  ngOnInit(): void {
-    this.api.getOpcionesRegistroControl()
-      .pipe(finalize(() => this.cargando.set(false)))
+  private cargarOpciones(periodoId?: number): void {
+    const carga = ++this.carga;
+    this.facultadId.set(null);
+    this.ceremoniaId.set(null);
+    this.catalogo.set({ facultades: [] });
+    this.mensaje.set(null);
+    this.cargando.set(false);
+    if (!periodoId) return;
+    this.cargando.set(true);
+    this.api.getOpcionesRegistroControl(periodoId)
+      .pipe(finalize(() => { if (carga === this.carga) this.cargando.set(false); }))
       .subscribe({
-        next: (catalogo) => this.catalogo.set(catalogo),
-        error: () => this.mensaje.set('No fue posible cargar facultades y ceremonias disponibles.')
+        next: (catalogo) => { if (carga === this.carga) this.catalogo.set(catalogo); },
+        error: () => { if (carga === this.carga) this.mensaje.set('No fue posible cargar facultades y ceremonias disponibles.'); }
       });
   }
 
@@ -71,10 +90,10 @@ export class RegistroControlComponent implements OnInit {
   }
 
   descargar(incluirReporte = false): void {
-    if (this.descargando()) return;
+    if (this.descargando() || this.cargando() || !this.periodo.seleccionado()) return;
     this.descargando.set(true);
     this.mensaje.set(null);
-    this.api.descargarDiplomasRegistroControl(this.facultadId() ?? undefined, this.ceremoniaId() ?? undefined, incluirReporte)
+    this.api.descargarDiplomasRegistroControl(this.facultadId() ?? undefined, this.ceremoniaId() ?? undefined, incluirReporte, this.periodo.exigirId())
       .pipe(finalize(() => this.descargando.set(false)))
       .subscribe({
         next: (archivo) => {

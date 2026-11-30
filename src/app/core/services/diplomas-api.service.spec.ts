@@ -161,12 +161,12 @@ describe('DiplomasApiService', () => {
   });
 
   it('consulta facultades y ceremonias disponibles para registro y control', () => {
-    service.getOpcionesRegistroControl().subscribe((catalogo) => {
+    service.getOpcionesRegistroControl(77).subscribe((catalogo) => {
       expect(catalogo.facultades[0].nombre).toBe('Facultad de Ingeniería');
       expect(catalogo.facultades[0].ceremonias[0].diplomas_disponibles).toBe(12);
     });
 
-    const req = httpMock.expectOne('http://diplomas.local/v1/diplomas/registro-control/opciones');
+    const req = httpMock.expectOne('http://diplomas.local/v1/diplomas/registro-control/opciones?periodo_id=77');
     expect(req.request.method).toBe('GET');
     req.flush({
       facultades: [{
@@ -187,8 +187,9 @@ describe('DiplomasApiService', () => {
   });
 
   it('solicita el reporte Excel únicamente cuando se elige esa opción', () => {
-    service.descargarDiplomasRegistroControl(14, 4, true).subscribe();
+    service.descargarDiplomasRegistroControl(14, 4, true, 77).subscribe();
     const req = httpMock.expectOne((r) => r.url.endsWith('/diplomas/registro-control/archivo') && r.params.get('incluir_reporte') === 'true');
+    expect(req.request.params.get('periodo_id')).toBe('77');
     expect(req.request.params.get('facultad_id')).toBe('14');
     expect(req.request.params.get('ceremonia_id')).toBe('4');
     expect(req.request.responseType).toBe('blob');
