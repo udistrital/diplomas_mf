@@ -4,12 +4,20 @@ import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DiplomasApiService } from '../../core/services/diplomas-api.service';
+import { PeriodoAcademicoService } from '../../core/services/periodo-academico.service';
 import { RegistroControlComponent } from './registro-control';
 
 describe('RegistroControlComponent', () => {
+  beforeEach(() => {
+    const periodo = new PeriodoAcademicoService();
+    const actual = { Id: 77, Nombre: '2026-3', Year: 2026, Ciclo: '3', CodigoAbreviacion: 'PA', Activo: true };
+    periodo.periodos.set([actual]);
+    periodo.seleccionado.set(actual);
+    TestBed.configureTestingModule({ providers: [{ provide: PeriodoAcademicoService, useValue: periodo }] });
+  });
   beforeAll(async () => {
     await resolveComponentResources((url) => {
       const cleanUrl = url.replace(/^\.\//, '');
@@ -45,6 +53,7 @@ describe('RegistroControlComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
+    expect(api.getOpcionesRegistroControl).toHaveBeenCalledWith(77);
     component.seleccionarFacultad(1);
     expect(component.diplomasDisponibles()).toBe(12);
     expect(component.ceremonias()).toEqual([
@@ -58,6 +67,12 @@ describe('RegistroControlComponent', () => {
       expect.objectContaining({ id: 20, lugar: 'Aduanilla de Paiba' })
     ]);
     expect(component.diplomasDisponibles()).toBe(8);
+    component.periodo.seleccionado.set({ Id: 88, Nombre: '2027-1', Year: 2027, Ciclo: '1', CodigoAbreviacion: 'PA', Activo: true });
+    fixture.detectChanges();
+    expect(api.getOpcionesRegistroControl).toHaveBeenLastCalledWith(88);
+    expect(component.facultadId()).toBeNull();
+    expect(component.ceremoniaId()).toBeNull();
+
   });
   it.each(['message', 'error'])('muestra el detalle de descarga del MID desde %s en un Blob JSON', async (campo) => {
     const mensaje = 'No está configurada la consulta interna para el reporte de diplomas';
