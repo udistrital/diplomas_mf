@@ -179,10 +179,11 @@ export class DiplomasApiService {
       .pipe(catchError((error: HttpErrorResponse) => throwError(() => this.normalizarError(error, 'ceremonia'))));
   }
 
-  descargarDiplomasRegistroControl(facultadId?: number, ceremoniaId?: number, incluirReporte = false, periodoId?: number): Observable<Blob> {
+  descargarDiplomasRegistroControl(facultadId?: number, ceremoniaId?: number, incluirReporte = false, periodoId?: number, soloReporte = false): Observable<Blob> {
     let params = new HttpParams();
     if (periodoId) params = params.set('periodo_id', periodoId);
     if (incluirReporte) params = params.set('incluir_reporte', 'true');
+    if (soloReporte) params = params.set('solo_reporte', 'true');
     if (facultadId) {
       params = params.set('facultad_id', String(facultadId));
     }

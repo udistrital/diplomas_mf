@@ -177,6 +177,16 @@ describe('DiplomasApiService', () => {
     });
   });
 
+  it('descarga solo reporte conservando filtros de período, facultad y ceremonia', () => {
+    service.descargarDiplomasRegistroControl(14, 4, true, 77, true).subscribe();
+    const req = httpMock.expectOne(r => r.url.endsWith('/diplomas/registro-control/archivo') && r.params.get('solo_reporte') === 'true');
+    expect(req.request.params.get('periodo_id')).toBe('77');
+    expect(req.request.params.get('facultad_id')).toBe('14');
+    expect(req.request.params.get('ceremonia_id')).toBe('4');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob([], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  });
+
   it('no muestra HTML del proxy como mensaje al validar firmante', () => {
     let mensaje = '';
     service.getFirmanteActivo(123).subscribe({error: error => mensaje = error.message});
