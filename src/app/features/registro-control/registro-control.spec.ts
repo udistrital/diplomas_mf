@@ -94,4 +94,32 @@ describe('RegistroControlComponent', () => {
     expect(fixture.componentInstance.descargando()).toBe(false);
   });
 
+  it('ofrece descarga independiente del reporte con su nombre y extensión', async () => {
+    const api = {
+      getOpcionesRegistroControl: vi.fn(() => of({ facultades: [] })),
+      descargarDiplomasRegistroControl: vi.fn(() => of(new Blob(['reporte'])))
+    };
+    await TestBed.configureTestingModule({ imports: [RegistroControlComponent], providers: [{ provide: DiplomasApiService, useValue: api }] }).compileComponents();
+    const fixture = TestBed.createComponent(RegistroControlComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const enlace = document.createElement('a');
+    const click = vi.spyOn(enlace, 'click').mockImplementation(() => {});
+    vi.spyOn(document, 'createElement').mockReturnValueOnce(enlace);
+    const OriginalURL = URL;
+    vi.stubGlobal('URL', class extends OriginalURL {
+      static createObjectURL = vi.fn(() => 'blob:reporte');
+      static revokeObjectURL = vi.fn();
+    });
+    try {
+      component.descargar(true, true);
+      expect(api.descargarDiplomasRegistroControl).toHaveBeenCalledWith(undefined, undefined, true, 77, true);
+      expect(enlace.download).toBe('reportes_diplomas.xlsx');
+      expect(click).toHaveBeenCalledOnce();
+      expect(component.mensaje()).toBe('Reporte generado correctamente.');
+      expect(fixture.nativeElement.textContent).toContain('Descarga de diplomas');
+      expect(fixture.nativeElement.textContent).toContain('Descargar solo reporte');
+    } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+  });
+
 });

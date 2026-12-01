@@ -89,21 +89,21 @@ export class RegistroControlComponent {
     }
   }
 
-  descargar(incluirReporte = false): void {
+  descargar(incluirReporte = false, soloReporte = false): void {
     if (this.descargando() || this.cargando() || !this.periodo.seleccionado()) return;
     this.descargando.set(true);
     this.mensaje.set(null);
-    this.api.descargarDiplomasRegistroControl(this.facultadId() ?? undefined, this.ceremoniaId() ?? undefined, incluirReporte, this.periodo.exigirId())
+    this.api.descargarDiplomasRegistroControl(this.facultadId() ?? undefined, this.ceremoniaId() ?? undefined, incluirReporte, this.periodo.exigirId(), soloReporte)
       .pipe(finalize(() => this.descargando.set(false)))
       .subscribe({
         next: (archivo) => {
           const url = URL.createObjectURL(archivo);
           const enlace = document.createElement('a');
           enlace.href = url;
-          enlace.download = 'diplomas_registro_control.zip';
+          enlace.download = soloReporte ? 'reportes_diplomas.xlsx' : 'diplomas.zip';
           enlace.click();
           URL.revokeObjectURL(url);
-          this.mensaje.set(incluirReporte ? 'ZIP con diplomas y reporte Excel generado correctamente.' : 'ZIP con diplomas originales generado correctamente.');
+          this.mensaje.set(soloReporte ? 'Reporte generado correctamente.' : incluirReporte ? 'ZIP con diplomas y reportes generado correctamente.' : 'ZIP con diplomas originales generado correctamente.');
         },
         error: (error) => void this.mostrarErrorDescarga(error)
       });
